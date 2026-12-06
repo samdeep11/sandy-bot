@@ -16,7 +16,7 @@ let openTrades = {};
 let chatIds = {};
 
 async function sendTelegram(chatId, text){
-  if(!chatId || TELEGRAM_TOKEN==="TERA-TOKEN-YAHA-DAALO") return;
+  if(!chatId || TELEGRAM_TOKEN==="8805463856:AAESSfM8ys6DIniizDhWapAcJLi_cTalFmg")return;
   await fetch(`${TELEGRAM_API}/sendMessage`, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:chatId,text})});
 }
 
