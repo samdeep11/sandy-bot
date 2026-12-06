@@ -4,7 +4,7 @@ const fs = require('fs');
 const app = express();
 app.use(express.json());
 
-const TELEGRAM_TOKEN = "8805463856:AAESSfM8ys6DIniizDhWapAcJLi_cTalFmg"; // BotFather wala
+const TELEGRAM_TOKEN = "9038053440:AAEJyH6U24kFowV-fpyPS-McR4kQpNOFUBQ"; // BotFather wala
 const TELEGRAM_API = `https://api.telegram.org/bot${TELEGRAM_TOKEN}`;
 
 let users = {};
@@ -16,7 +16,7 @@ let openTrades = {};
 let chatIds = {};
 
 async function sendTelegram(chatId, text){
-  if(!chatId || TELEGRAM_TOKEN==="8805463856:AAESSfM8ys6DIniizDhWapAcJLi_cTalFmg")return;
+  if(!chatId || TELEGRAM_TOKEN=== "9038053440:AAEJyH6U24kFowV-fpyPS-McR4kQpNOFUBQ")return;
   await fetch(`${TELEGRAM_API}/sendMessage`, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:chatId,text})});
 }
 
