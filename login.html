@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>SANDY - Login</title>
+<style>
+body{background:#0f0f0f;color:white;text-align:center;font-family:sans-serif;padding-top:80px}
+.box{background:#1a1a1a;width:300px;margin:auto;padding:25px;border-radius:15px}
+input{width:90%;padding:12px;margin:8px;border:none;border-radius:8px}
+button{background:#F0B90B;width:95%;padding:12px;border:none;border-radius:8px;font-weight:bold;cursor:pointer}
+</style>
+</head>
+<body>
+<h1>🤖 SANDY</h1>
+<p>Login karke apna trading shuru karo</p>
+<div class="box">
+<input id="email" placeholder="Email daalo" type="email">
+<input id="pass" placeholder="Password daalo" type="password">
+<button onclick="login()">LOGIN</button>
+<p id="msg"></p>
+<p style="font-size:12px">Naya ho? <a href="#" onclick="signup()" style="color:#F0B90B">Sign Up Karo</a></p>
+</div>
+<script>
+function login(){
+ let e=document.getElementById('email').value;
+ let p=document.getElementById('pass').value;
+ if(!e || !p){ document.getElementById('msg').innerText="Email aur Password daalo!"; return; }
+ localStorage.setItem('sandy_user', e);
+ localStorage.setItem('sandy_login', 'true');
+ window.location.href = 'dashboard.html';
+}
+function signup(){
+ let e=document.getElementById('email').value;
+ let p=document.getElementById('pass').value;
+ if(!e || !p){ document.getElementById('msg').innerText="Pehle Email-Password daalo!"; return; }
+ localStorage.setItem('sandy_user', e);
+ alert('Account Ban Gaya King! Ab Login dabao');
+}
+</script>
+</body>
+</html>
