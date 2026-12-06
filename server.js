@@ -4,7 +4,7 @@ const fs = require('fs');
 const app = express();
 app.use(express.json());
 
-const TELEGRAM_TOKEN = "TERA-TOKEN-YAHA-DAALO"; // BotFather wala
+const TELEGRAM_TOKEN = "8805463856:AAESSfM8ys6DIniizDhWapAcJLi_cTalFmg"; // BotFather wala
 const TELEGRAM_API = `https://api.telegram.org/bot${TELEGRAM_TOKEN}`;
 
 let users = {};
