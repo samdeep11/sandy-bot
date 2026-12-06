@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>SANDY - Dashboard</title>
+<style>
+body{background:#0f0f0f;color:white;font-family:sans-serif;text-align:center;padding-top:30px}
+.box{background:#1a1a1a;width:340px;margin:auto;padding:25px;border-radius:15px}
+input{width:90%;padding:12px;margin:8px;border:none;border-radius:8px}
+button{width:95%;padding:12px;border:none;border-radius:8px;font-weight:bold;cursor:pointer;margin-top:8px}
+.start{background:#00c853;color:white}
+.stop{background:#ff3d00;color:white}
+</style>
+</head>
+<body>
+<h1>🤖 SANDY Dashboard</h1>
+<p id="user">Welcome!</p>
+<div class="box">
+<h3>Apni Binance API Jodo</h3>
+<input id="key" placeholder="API Key daalo">
+<input id="secret" placeholder="Secret Key daalo" type="password">
+<button onclick="saveAPI()" style="background:#F0B90B">API SAVE KARO</button>
+<p id="msg" style="color:#00e676"></p>
+<hr>
+<h3>Trading Control</h3>
+<button class="start" onclick="startBot()">▶ START TRADING</button>
+<button class="stop" onclick="stopBot()">■ STOP TRADING</button>
+<p id="status">Status: STOPPED 🔴</p>
+<br>
+<button onclick="logout()" style="background:#333;color:white">LOGOUT</button>
+</div>
+<script>
+document.getElementById('user').innerText = "Welcome " + (localStorage.getItem('sandy_user') || 'King');
+if(localStorage.getItem('sandy_api')){ document.getElementById('msg').innerText="API Connected ✅"; }
+function saveAPI(){
+ let k=document.getElementById('key').value;
+ let s=document.getElementById('secret').value;
+ if(!k || !s){ alert("Dono Key daalo!"); return; }
+ localStorage.setItem('sandy_api', k);
+ localStorage.setItem('sandy_secret', s);
+ document.getElementById('msg').innerText="API Connected ✅ Ho Gaya!";
+}
+function startBot(){
+ if(!localStorage.getItem('sandy_api')){ alert("Pehle API daalo King!"); return; }
+ document.getElementById('status').innerText="Status: LIVE 🟢 Trading Chal Rahi Hai...";
+ alert("SANDY START Ho Gaya!");
+}
+function stopBot(){
+ document.getElementById('status').innerText="Status: STOPPED 🔴";
+ alert("SANDY STOP Ho Gaya!");
+}
+function logout(){
+ localStorage.clear();
+ window.location.href='login.html';
+}
+</script>
+</body>
+</html>
