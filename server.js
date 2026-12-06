@@ -4,7 +4,7 @@ const fs = require('fs');
 const app = express();
 app.use(express.json());
 
-const TELEGRAM_TOKEN = "9038053440:AAEJyH6U24kFowV-fpyPS-McR4kQpNOFUBQ"; // BotFather wala
+const TELEGRAM_TOKEN = process.env.BOT_TOKEN;
 const TELEGRAM_API = `https://api.telegram.org/bot${TELEGRAM_TOKEN}`;
 
 let users = {};
@@ -16,8 +16,10 @@ let openTrades = {};
 let chatIds = {};
 
 async function sendTelegram(chatId, text){
-  if(!chatId || TELEGRAM_TOKEN=== "9038053440:AAEJyH6U24kFowV-fpyPS-McR4kQpNOFUBQ")return;
-  await fetch(`${TELEGRAM_API}/sendMessage`, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:chatId,text})});
+  if(!chatId || !TELEGRAM_TOKEN) return;
+  try{
+    await fetch(`${TELEGRAM_API}/sendMessage`, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:chatId,text})});
+  }catch(e){ console.log("Telegram Error:", e.message); }
 }
 
 async function binanceCall(user, method, path, params=""){
@@ -42,13 +44,15 @@ async function scanAllCoins(){
   return best.slice(0,5);
 }
 
-// --- TELEGRAM ---
 app.post('/telegram-webhook', async (req,res)=>{
   const msg = req.body.message; if(!msg) return res.send("ok");
   const chatId = msg.chat.id; const text = msg.text||"";
   const email = Object.keys(users)[0];
+  if(chatId) chatIds[email] = chatId;
+
   if(text==='/start') await sendTelegram(chatId,"🤖 SANDY 100% ON Hai King!\n\n/balance - Paisa check\n/trade - Trading chalu\n/stop - Band\n/status - Kya chal raha hai");
   if(text==='/balance'){
+    if(!users[email]) return await sendTelegram(chatId,"Pehle API daalo King");
     let bal = await getBalance(users[email]);
     await sendTelegram(chatId,`💰 Balance: ${bal} USDT`);
   }
@@ -97,4 +101,5 @@ app.post('/api/start', async (req,res)=>{
 
 app.post('/api/stop',(req,res)=>{ trading[req.body.email]=false; res.json({success:true,msg:"STOP"}); });
 app.get('/',(req,res)=>res.send("SANDY PURANA WALA 100% COMPLETE HAI"));
-app.listen(10000,()=>console.log("SANDY 100% Chal Raha"));
+const PORT = process.env.PORT || 10000;
+app.listen(PORT,()=>console.log("SANDY 100% Chal Raha"));
