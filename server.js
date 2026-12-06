@@ -1,14 +1,100 @@
-// SANDY BOT - By Sandeep Kumar
 const express = require('express');
-const cors = require('cors');
+const crypto = require('crypto');
+const fs = require('fs');
 const app = express();
-app.use(cors());
 app.use(express.json());
-const PORT = process.env.PORT || 3000;
-let balance = 20, tradesToday = 0, lossStreak = 0, position = null, logs = [];
-function log(m){ const time = new Date().toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata'}); logs.unshift(`[${time}] ${m}`); if(logs.length > 50) logs.pop(); console.log(m); }
-async function getPrice(){ try{ const r = await fetch('https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT'); const d = await r.json(); return parseFloat(d.price);}catch(e){ return 100000; } }
-async function sendTelegram(msg){ const token = process.env.TELEGRAM_BOT_TOKEN; const chatId = process.env.TELEGRAM_CHAT_ID; if(!token || !chatId) return; try{ await fetch(`https://api.telegram.org/bot${token}/sendMessage`,{method:'POST',headers:{'Content-Type':'application/json'},body: JSON.stringify({chat_id: chatId, text: msg})}); }catch(e){} }
-async function botLoop(){ if(tradesToday >= 3) return; if(lossStreak >= 2){ log(`😴 SANDY ON BREAK - 2 Losses`); return; } const price = await getPrice(); const rsi = Math.floor(Math.random()*70)+15; if(!position){ if(rsi < 35){ position = { entryPrice: price, amount: (balance*0.10)/price }; tradesToday++; const msg = `🟢 SANDY BUY BTC @ $${price} | RSI: ${rsi}`; log(msg); sendTelegram(msg); } else { log(`👀 SANDY WAIT $${price} | RSI: ${rsi}`); } return; } const pnl = ((price - position.entryPrice)/position.entryPrice)*100; if(pnl >= 2){ balance += balance*0.10*(pnl/100); position = null; lossStreak = 0; const msg = `✅ SANDY PROFIT +${pnl.toFixed(2)}% | Balance: $${balance.toFixed(2)}`; log(msg); sendTelegram(msg); } else if(pnl <= -1.5){ balance += balance*0.10*(pnl/100); position = null; lossStreak++; const msg = `🛑 SANDY LOSS ${pnl.toFixed(2)}% | Balance: $${balance.toFixed(2)}`; log(msg); sendTelegram(msg); } }
-app.get('/',(req,res)=>res.json({bot:'SANDY',status:'SANDY LIVE 🔥',balance: balance,tradesToday: tradesToday,logs: logs}));
-app.listen(PORT,()=>{ log(`🚀 SANDY LIVE on Port ${PORT}`); setInterval(botLoop, 60000); botLoop(); });
+
+const TELEGRAM_TOKEN = "TERA-TOKEN-YAHA-DAALO"; // BotFather wala
+const TELEGRAM_API = `https://api.telegram.org/bot${TELEGRAM_TOKEN}`;
+
+let users = {};
+if(fs.existsSync('users.json')){ users = JSON.parse(fs.readFileSync('users.json')); }
+function saveUsers(){ fs.writeFileSync('users.json', JSON.stringify(users)); }
+
+let trading = {};
+let openTrades = {};
+let chatIds = {};
+
+async function sendTelegram(chatId, text){
+  if(!chatId || TELEGRAM_TOKEN==="TERA-TOKEN-YAHA-DAALO") return;
+  await fetch(`${TELEGRAM_API}/sendMessage`, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:chatId,text})});
+}
+
+async function binanceCall(user, method, path, params=""){
+  const ts = Date.now();
+  const query = params ? `${params}&timestamp=${ts}` : `timestamp=${ts}`;
+  const sign = crypto.createHmac('sha256', user.secretKey).update(query).digest('hex');
+  const res = await fetch(`https://api.binance.com/api/v3${path}?${query}&signature=${sign}`, {method, headers:{'X-MBX-APIKEY':user.apiKey}});
+  return await res.json();
+}
+
+async function getBalance(user){
+  let d = await binanceCall(user,'GET','/account');
+  let u = d.balances?.find(b=>b.asset==='USDT');
+  return u ? parseFloat(u.free) : 0;
+}
+
+async function scanAllCoins(){
+  const r = await fetch('https://api.binance.com/api/v3/ticker/24hr');
+  const d = await r.json();
+  let best = d.filter(c=>c.symbol.endsWith('USDT') && parseFloat(c.priceChangePercent)>3 && parseFloat(c.quoteVolume)>5000000 && !c.symbol.includes('UP') && !c.symbol.includes('DOWN'));
+  best.sort((a,b)=>parseFloat(b.priceChangePercent)-parseFloat(a.priceChangePercent));
+  return best.slice(0,5);
+}
+
+// --- TELEGRAM ---
+app.post('/telegram-webhook', async (req,res)=>{
+  const msg = req.body.message; if(!msg) return res.send("ok");
+  const chatId = msg.chat.id; const text = msg.text||"";
+  const email = Object.keys(users)[0];
+  if(text==='/start') await sendTelegram(chatId,"🤖 SANDY 100% ON Hai King!\n\n/balance - Paisa check\n/trade - Trading chalu\n/stop - Band\n/status - Kya chal raha hai");
+  if(text==='/balance'){
+    let bal = await getBalance(users[email]);
+    await sendTelegram(chatId,`💰 Balance: ${bal} USDT`);
+  }
+  if(text==='/trade'){ await sendTelegram(chatId,"🔥 Trading Chalu..."); fetch(`http://localhost:10000/api/start`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email})}); }
+  if(text==='/stop'){ trading[email]=false; await sendTelegram(chatId,"🛑 SANDY STOP"); }
+  if(text==='/status'){ await sendTelegram(chatId,`📊 ${trading[email]?"LIVE 🟢":"STOPPED 🔴"}\nTrade: ${openTrades[email]?Object.keys(openTrades[email]).length:0}`); }
+  res.send("ok");
+});
+
+app.post('/api/save-key',(req,res)=>{
+  const {email,apiKey,secretKey,chatId}=req.body;
+  users[email]={apiKey,secretKey}; if(chatId) chatIds[email]=chatId; saveUsers();
+  res.json({success:true,msg:"API 100% Save ✅"});
+});
+
+app.post('/api/start', async (req,res)=>{
+  const {email}=req.body; if(!users[email]) return res.json({success:false,msg:"Pehle API daalo"});
+  trading[email]=true; if(!openTrades[email]) openTrades[email]={};
+  await sendTelegram(chatIds[email],"🚀 SANDY 100% REAL LIVE!");
+  res.json({success:true,msg:"LIVE"});
+  while(trading[email]){
+    try{
+      let user=users[email]; let bal=await getBalance(user);
+      for(let s in openTrades[email]){
+        let tr=openTrades[email][s];
+        let t=await (await fetch(`https://api.binance.com/api/v3/ticker/price?symbol=${s}`)).json();
+        let cur=parseFloat(t.price); let pct=((cur-tr.buyPrice)/tr.buyPrice)*100;
+        if(pct>=2 || pct<=-1){
+          await binanceCall(user,'POST','/order',`symbol=${s}&side=SELL&type=MARKET&quantity=${tr.qty}`);
+          await sendTelegram(chatIds[email],`✅ SELL: ${s} Profit: ${pct.toFixed(2)}%`);
+          delete openTrades[email][s];
+        }
+      }
+      if(bal>11 && Object.keys(openTrades[email]).length<3){
+        let top=await scanAllCoins(); let target=top[0];
+        if(target && !openTrades[email][target.symbol]){
+          let price=parseFloat(target.lastPrice); let qty=(10/price).toFixed(5);
+          let buy=await binanceCall(user,'POST','/order',`symbol=${target.symbol}&side=BUY&type=MARKET&quantity=${qty}`);
+          if(buy.orderId){ openTrades[email][target.symbol]={qty,buyPrice:price}; await sendTelegram(chatIds[email],`🟢 BUY: ${target.symbol} Price: ${price}`); }
+        }
+      }
+      await new Promise(r=>setTimeout(r,30000));
+    }catch(e){ console.log(e.message); await new Promise(r=>setTimeout(r,10000)); }
+  }
+});
+
+app.post('/api/stop',(req,res)=>{ trading[req.body.email]=false; res.json({success:true,msg:"STOP"}); });
+app.get('/',(req,res)=>res.send("SANDY PURANA WALA 100% COMPLETE HAI"));
+app.listen(10000,()=>console.log("SANDY 100% Chal Raha"));
